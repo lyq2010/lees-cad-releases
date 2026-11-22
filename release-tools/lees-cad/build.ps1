@@ -7,7 +7,7 @@ $Source = (Resolve-Path -LiteralPath $Source).Path
 if ((git -C $Source rev-parse HEAD) -ne $Revision) { throw 'Private checkout SHA differs' }
 $env:LEES_CAD_BUILD_SHA = $Revision
 $toolchain = $env:RUSTUP_TOOLCHAIN
-if ($toolchain -notmatch '^\d+\.\d+\.\d+$') { throw 'The workflow must supply a fixed RUSTUP_TOOLCHAIN version' }
+if ($toolchain -notmatch '^(stable|\d+\.\d+\.\d+)$') { throw 'The workflow must supply stable or a fixed RUSTUP_TOOLCHAIN version' }
 $validation = $env:LEESCAD_VALIDATION
 if ($validation -notin @('build', 'ui', 'full')) { throw 'The workflow must select build, ui or full validation' }
 . (Join-Path $PSScriptRoot 'build-settings.ps1')
