@@ -1,4 +1,5 @@
 name: Lee's CAD Release
+run-name: ${{ inputs.publish && '正式发布' || '仅验证' }} · ${{ inputs.source_sha }}
 
 on:
   workflow_dispatch:
@@ -8,9 +9,9 @@ on:
         required: true
         type: string
       publish:
-        description: 经明确授权后上传 COS/R2 并发布；CI 验证保持 false
+        description: 正式发版勾选，一次完成构建、验签、双源上传、晋升、GitHub 发布和旧版清理。仅验证时不勾选
+        required: true
         type: boolean
-        default: false
       validation:
         description: 按变更范围验证：常规只构建验包；界面或核心变更按需选择回归
         type: choice
@@ -22,7 +23,7 @@ on:
         options: ['4', '2']
         default: '4'
       reuse_run_id:
-        description: 可选：复用同仓成功原生构建的已验签资产；留空重新构建
+        description: 正常发版留空。仅恢复时填入同仓成功原生构建的运行 ID
         type: string
         default: ''
 
