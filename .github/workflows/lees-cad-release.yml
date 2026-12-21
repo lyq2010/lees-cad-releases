@@ -9,7 +9,7 @@ on:
         required: true
         type: string
       publish:
-        description: 正式发版勾选，一次完成构建、验签、双源上传、晋升、GitHub 发布和旧版清理。仅验证时不勾选
+        description: 正式发版勾选，一次完成构建、验签、双源上传、晋升、GitHub 发布、旧版清理和核对，成功后清理本次临时产物。仅验证时不勾选
         required: true
         type: boolean
       validation:
@@ -57,7 +57,7 @@ jobs:
         with:
           persist-credentials: false
       - name: 产物复用来源保护回归
-        run: node --test release-tools/lees-cad/test-reuse.mjs release-tools/lees-cad/test-artifact-contract.mjs
+        run: node --test release-tools/lees-cad/test-reuse.mjs release-tools/lees-cad/test-artifact-contract.mjs release-tools/lees-cad/test-finalize.mjs
       - id: reuse
         if: ${{ inputs.reuse_run_id != '' }}
         env:
@@ -294,6 +294,8 @@ jobs:
     if: ${{ !cancelled() && inputs.publish && needs.mirror-cos.result == 'success' && needs.mirror-r2.result == 'success' }}
     needs: [mirror-cos, mirror-r2]
     runs-on: ubuntu-latest
+    outputs:
+      expected_release: ${{ steps.publish.outputs.expected_release }}
     permissions:
       contents: write
     env:
@@ -325,9 +327,12 @@ jobs:
       - name: 仅以 COS HEAD 与 R2 列表元数据复核并晋升
         run: python3 release-tools/lees-cad/mirror.py promote both public-assets
       - name: 仅上传公开白名单资产
+        id: publish
         run: node release-tools/lees-cad/publish.mjs public-assets
 
   cleanup-cos:
+    outputs:
+      manifest: ${{ steps.prune.outputs.manifest }}
     if: ${{ !cancelled() && inputs.publish && needs.promote.result == 'success' }}
     needs: promote
     runs-on: ubuntu-latest
@@ -350,7 +355,8 @@ jobs:
           path: public-assets
       - run: sudo apt-get update -qq && sudo apt-get install -y minisign
       - run: python3 -m pip install cos-python-sdk-v5==1.9.38
-      - run: python3 release-tools/lees-cad/prune.py cos public-assets
+      - id: prune
+        run: python3 release-tools/lees-cad/prune.py cos public-assets
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lees-cad-cleanup-cos
@@ -358,6 +364,8 @@ jobs:
           retention-days: 7
 
   cleanup-r2:
+    outputs:
+      manifest: ${{ steps.prune.outputs.manifest }}
     if: ${{ !cancelled() && inputs.publish && needs.promote.result == 'success' }}
     needs: promote
     runs-on: ubuntu-latest
@@ -380,9 +388,31 @@ jobs:
           path: public-assets
       - run: sudo apt-get update -qq && sudo apt-get install -y minisign
       - run: python3 -m pip install cos-python-sdk-v5==1.9.38
-      - run: python3 release-tools/lees-cad/prune.py r2 public-assets
+      - id: prune
+        run: python3 release-tools/lees-cad/prune.py r2 public-assets
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lees-cad-cleanup-r2
           path: public-assets/cleanup-r2.json
           retention-days: 7
+
+  finalize:
+    needs: [promote, cleanup-cos, cleanup-r2]
+    if: ${{ !cancelled() && inputs.publish && needs.promote.result == 'success' && needs.cleanup-cos.result == 'success' && needs.cleanup-r2.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 核对正式发行与双源清理结果，删除本次 Actions 临时产物
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
+          EXPECTED_RELEASE: ${{ needs.promote.outputs.expected_release }}
+          COS_MANIFEST: ${{ needs.cleanup-cos.outputs.manifest }}
+          R2_MANIFEST: ${{ needs.cleanup-r2.outputs.manifest }}
+        run: node release-tools/lees-cad/finalize.mjs

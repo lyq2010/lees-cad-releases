@@ -1,5 +1,7 @@
 """Keep the signed current CAD release; prune only validated older CAD artifact keys."""
+import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -123,6 +125,10 @@ def main():
     report = {"source": source, "version": current, "policy": "latest_only", "prefix": prefix,
               "deleted": candidates, "current_release_preserved": True, "result": "passed"}
     (root / f"cleanup-{source}.json").write_text(json.dumps(report, indent=2) + "\n")
+    if "GITHUB_OUTPUT" in os.environ:
+        digest = hashlib.sha256((root / "release-manifest.json").read_bytes()).hexdigest()
+        with open(env("GITHUB_OUTPUT"), "a", encoding="utf-8") as output:
+            print(f"manifest=sha256:{digest}", file=output)
     print(json.dumps(report))
 
 
