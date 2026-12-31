@@ -26,7 +26,7 @@
 - **打开与输出** — 编辑和保存 DWG，查看 DXF 或另存为 DWG，输出 PDF、SVG 和 PNG。复杂外部图纸的完整保真仍在完善。
 - **按自己的方式操作** — 菜单、工具栏、命令行与 CLI；界面支持简体中文和英文。
 
-2.0.4 新增工程图检查、单页 PDF 导入、二维布尔运算、填充图案编辑和多图框批量出图，改善大型 DWG 的保存与关图内存回收。
+2.0.5 支持图片调整、平行线圆角、多布局统一页面设置和发布前缺失外参检查，改善样条捕捉、填充计算及 PDF 出图。
 
 支持附着、重载和更改 PNG/JPEG 图片路径。PNG、PDF 和系统打印可输出受支持的图片，含图片的 SVG 输出仍有限制。PDF 导入限可信本地文件，请在落图前核对预览、比例和遗漏提示。
 
@@ -47,8 +47,8 @@ Windows 仅提供 MSI，CLI 随安装版提供。macOS 将 CLI 和共享字体�
 
 | 平台 | 适用设备 | 安装或使用文件 | 更新记录 |
 | --- | --- | --- | --- |
-| Windows | x64，建议 Windows 11 | `lees-cad-2.0.4-windows-x64.msi` | [发行版](https://github.com/lyq2010/lees-cad-releases/releases) |
-| Mac | Apple Silicon，包声明 macOS 11.0+ | `lees-cad-2.0.4-macos-aarch64.dmg` | [发行版](https://github.com/lyq2010/lees-cad-releases/releases) |
+| Windows | x64，建议 Windows 11 | `lees-cad-2.0.5-windows-x64.msi` | [发行版](https://github.com/lyq2010/lees-cad-releases/releases) |
+| Mac | Apple Silicon，包声明 macOS 11.0+ | `lees-cad-2.0.5-macos-aarch64.dmg` | [发行版](https://github.com/lyq2010/lees-cad-releases/releases) |
 
 本次发行只提供 Windows x64 与 Mac Apple Silicon。包声明的最低系统版本尚未完成逐版本实机验收；Intel Mac、Windows ARM64 等架构不在本次发行范围。
 
